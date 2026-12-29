@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Studio ID v1.8 — Generador de Fotos de Identificación</title>
+  <style>
+    :root {
+      --bg-app: #f3f5f8;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #1e293b;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --primary: #475569;
+      --primary-hover: #334155;
+      --primary-soft: #eef2f6;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --coffee: #d97706;
+      --coffee-hover: #b45309;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--primary);
+      color: #fff; display: grid; place-items: center;
+      font-weight: 700; font-size: 16px; letter-spacing: -0.5px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    .brand-text h1 { font-size: 18px; font-weight: 700; line-height: 1.2; color: var(--text-main); }
+    .brand-text p { font-size: 12px; color: var(--text-light); }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .stepper { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .step-btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg-subtle);
+      color: var(--text-muted); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .step-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .step-btn.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+    .step-btn.completed { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+    .step-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .step-num {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2); border: 1px solid currentColor;
+      display: grid; place-items: center; font-size: 11px;
+    }
+    .step-btn.active .step-num { border-color: transparent; background: rgba(255, 255, 255, 0.28); }
+
+    .app-main {
+      max-width: 1360px; width: 100%; margin: 24px auto;
+      padding: 0 24px 40px; flex: 1;
+    }
+
+    .step-panel { display: none; animation: fadeIn 0.25s ease; }
+    .step-panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-sm);
+    }
+    .card-header { margin-bottom: 20px; }
+    .card-header h2 { font-size: 20px; font-weight: 700; margin-bottom: 4px; color: var(--text-main); }
+    .card-header p { font-size: 14px; color: var(--text-muted); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 24px; align-items: start; }
+    .grid-editor { display: grid; grid-template-columns: 1fr 380px; gap: 24px; align-items: start; }
+    @media (max-width: 980px) { .grid-2, .grid-editor { grid-template-columns: 1fr; } }
+
+    .format-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .format-card {
+      border: 2px solid var(--border); border-radius: var(--radius-md);
+      padding: 14px; background: var(--bg-card); cursor: pointer;
+      transition: all 0.18s ease; position: relative;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .format-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .format-card.selected {
+      border-color: var(--primary); background: var(--primary-soft);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .format-preview-box { height: 54px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+    .format-rect { border: 2px solid var(--primary); background: var(--primary-soft); border-radius: 3px; }
+    .format-rect.oval { border-radius: 50%; }
+    .format-name { font-weight: 700; font-size: 14px; color: var(--text-main); }
+    .format-dims { font-size: 12px; color: var(--text-muted); }
+    .format-px { font-size: 11px; color: var(--text-light); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .format-badge {
+      position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 700;
+      padding: 2px 6px; border-radius: 4px; background: var(--primary-soft); color: var(--primary);
+      border: 1px solid var(--border-strong);
+    }
+    .format-delete {
+      position: absolute; top: 6px; right: 6px; width: 22px; height: 22px;
+      border-radius: 50%; border: none; background: #fee2e2; color: var(--danger);
+      font-size: 12px; cursor: pointer; display: grid; place-items: center;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-main); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-control {
+      width: 100%; padding: 8px 11px; border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm); font-size: 14px; color: var(--text-main);
+      background: var(--bg-card); transition: border-color 0.15s ease;
+    }
+    .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+
+    .swatch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .swatch-btn {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 2px solid var(--border-strong); cursor: pointer; transition: transform 0.15s ease;
+    }
+    .swatch-btn:hover { transform: scale(1.08); }
+    .swatch-btn.active { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .color-picker {
+      width: 34px; height: 28px; padding: 2px; border: 1px solid var(--border-strong);
+      border-radius: 6px; cursor: pointer; background: var(--bg-card);
+    }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-main);
+    }
+    .toggle-row input { width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600;
+      border: 1px solid transparent; cursor: pointer; transition: all 0.18s ease;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-dark:hover:not(:disabled) { background: #1e293b; }
+    .btn-coffee { background: var(--coffee); color: #fff; }
+    .btn-coffee:hover:not(:disabled) { background: var(--coffee-hover); }
+    .btn-pdf { background: #b91c1c; color: #fff; }
+    .btn-pdf:hover:not(:disabled) { background: #991b1b; }
+    .btn-secondary { background: var(--bg-card); color: var(--text-main); border-color: var(--border-strong); }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); border-color: var(--primary); }
+    .btn-secondary.active-tool { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+    .btn-outline-danger { background: var(--bg-card); color: var(--danger); border-color: #fecaca; }
+    .btn-outline-danger:hover:not(:disabled) { background: #fef2f2; border-color: var(--danger); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .step-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border);
+      gap: 12px; flex-wrap: wrap;
+    }
+
+    /* Orientation segmented control */
+    .segmented {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--bg-card); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm); padding: 3px;
+    }
+    .segmented button {
+      border: none; background: transparent; padding: 6px 8px;
+      border-radius: 6px; font-size: 12px; font-weight: 600;
+      color: var(--text-muted); cursor: pointer; transition: all 0.15s ease;
+    }
+    .segmented button.active {
+      background: var(--primary); color: #fff;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong); border-radius: var(--radius-lg);
+      padding: 40px 24px; text-align: center; background: var(--bg-subtle);
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary); background: var(--primary-soft);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .dropzone.dragover * { pointer-events: none; }
+    .dropzone-icon { font-size: 40px; margin-bottom: 10px; }
+    .dropzone h3 { font-size: 16px; margin-bottom: 4px; color: var(--text-main); }
+    .dropzone p { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; }
+
+    body.dragging-file .step-panel.active#step-2::after {
+      content: "Suelta tu foto aquí para cargarla";
+      position: fixed; inset: 16px; z-index: 200;
+      display: grid; place-items: center;
+      background: rgba(37, 99, 235, 0.14);
+      border: 4px dashed var(--primary); border-radius: 20px;
+      color: var(--text-main); font-size: 24px; font-weight: 800;
+      pointer-events: none; backdrop-filter: blur(2px);
+    }
+
+    .crop-stage-wrapper {
+      background: #0f172a; border-radius: var(--radius-lg); padding: 20px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 460px; position: relative; overflow: hidden;
+    }
+    .crop-stage-wrapper.dragover { outline: 3px dashed #38bdf8; outline-offset: -8px; }
+    .crop-canvas-container {
+      position: relative; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      border-radius: 4px; overflow: hidden;
+      background: repeating-conic-gradient(#cbd5e1 0% 25%, #f8fafc 0% 50%) 50% / 18px 18px;
+      cursor: grab; touch-action: none;
+    }
+    .crop-canvas-container:active { cursor: grabbing; }
+    .crop-canvas-container.eyedropper { cursor: crosshair !important; }
+    .crop-canvas-container canvas { display: block; }
+    .stage-hint { margin-top: 12px; font-size: 12px; color: #cbd5e1; text-align: center; }
+
+    .zoom-box {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--bg-card); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm); padding: 4px; margin-bottom: 8px;
+    }
+    .zoom-box-btn {
+      width: 34px; height: 32px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-main); border-radius: 6px;
+      font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer;
+      display: grid; place-items: center; transition: all 0.15s ease;
+    }
+    .zoom-box-btn:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .zoom-box-input-wrap {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      gap: 2px; font-size: 13px; font-weight: 700; color: var(--text-main);
+    }
+    .zoom-box-input {
+      width: 68px; text-align: right; border: none; font-size: 14px; font-weight: 700;
+      color: var(--primary); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: transparent; outline: none;
+    }
+
+    .panel-section {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px; margin-bottom: 12px;
+    }
+    .panel-section-title {
+      font-size: 13px; font-weight: 700; color: var(--text-main);
+      margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .slider-group { margin-bottom: 12px; }
+    .slider-group:last-child { margin-bottom: 0; }
+    .slider-header {
+      display: flex; justify-content: space-between;
+      font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--text-muted);
+    }
+    .slider-value {
+      color: var(--primary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+
+    .variants-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 16px;
+    }
+    .variant-card {
+      border: 2px solid var(--border); border-radius: var(--radius-md); padding: 12px;
+      background: var(--bg-subtle); cursor: pointer; transition: all 0.2s ease;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+    }
+    .variant-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .variant-card.selected {
+      border-color: var(--primary); background: var(--primary-soft);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .variant-thumb {
+      width: 100%; max-width: 160px; border-radius: 6px;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12); background: #fff; display: block;
+    }
+    .variant-title { font-size: 13px; font-weight: 700; color: var(--text-main); }
+    .variant-desc { font-size: 11px; color: var(--text-light); line-height: 1.3; }
+
+    .final-preview-stage {
+      background: repeating-conic-gradient(#e2e8f0 0% 25%, #f8fafc 0% 50%) 50% / 20px 20px;
+      border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 360px;
+    }
+    .final-preview-stage canvas {
+      max-width: 100%; max-height: 340px; border-radius: 4px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22); background: #fff;
+    }
+
+    .sheet-preview-stage {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-top: 16px;
+    }
+    .sheet-preview-stage canvas {
+      max-width: 100%;
+      max-height: 440px;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+    }
+
+    .spec-pill-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; justify-content: center; }
+    .spec-pill {
+      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--bg-card); border: 1px solid var(--border-strong); color: var(--text-muted);
+    }
+
+    .custom-format-box {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 16px; margin-top: 8px;
+    }
+    .custom-format-box h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--text-main); }
+
+    .summary-box {
+      background: var(--primary-soft); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md); padding: 14px; margin-top: 16px; font-size: 13px; color: var(--text-main);
+    }
+    .summary-box strong { color: var(--primary); }
+
+    .sheet-qty-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .sheet-qty-input {
+      width: 68px; padding: 6px 8px; text-align: center; font-weight: 700;
+      border: 1px solid var(--border-strong); border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--primary); background: var(--bg-card);
+    }
+
+    /* Theme Selector Grid (estilo de la captura) */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .theme-card {
+      border-radius: 12px;
+      padding: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .theme-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .theme-card.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .theme-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .theme-card-preview {
+      border-radius: 8px;
+      padding: 8px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .theme-bar-top { height: 14px; border-radius: 4px; width: 100%; }
+    .theme-bar-mid { height: 10px; border-radius: 4px; width: 100%; border: 1px solid rgba(100, 116, 139, 0.45); }
+    .theme-bar-bot { height: 10px; border-radius: 4px; width: 65%; }
+
+    /* Modales */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 400;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; animation: fadeIn 0.2s ease; }
+    .modal-dialog {
+      background: var(--bg-card); border-radius: var(--radius-lg);
+      max-width: 560px; width: 100%;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+      overflow: hidden; border: 1px solid var(--border);
+    }
+    .modal-header {
+      padding: 16px 22px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-subtle);
+    }
+    .modal-header h3 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--text-main); }
+    .modal-close {
+      border: none; background: transparent; font-size: 20px; color: var(--text-light);
+      cursor: pointer; width: 32px; height: 32px; border-radius: 8px;
+      display: grid; place-items: center;
+    }
+    .modal-close:hover { background: var(--primary-soft); color: var(--text-main); }
+    .modal-body { padding: 20px 22px; max-height: 76vh; overflow-y: auto; }
+    .modal-footer {
+      padding: 14px 22px; border-top: 1px solid var(--border);
+      background: var(--bg-subtle); display: flex; justify-content: flex-end; gap: 10px;
+    }
+
+    .bank-box {
+      background: var(--bg-subtle); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md); padding: 14px; margin: 14px 0;
+      font-size: 13px;
+    }
+    .bank-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 5px 0; border-bottom: 1px dashed var(--border); gap: 8px;
+    }
+    .bank-row:last-child { border-bottom: none; }
+    .bank-label { color: var(--text-muted); font-weight: 600; }
+    .bank-value { font-weight: 700; color: var(--text-main); text-align: right; }
+    .clabe-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      letter-spacing: 0.4px; color: var(--primary);
+    }
+
+    .amount-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0 12px;
+    }
+    .amount-btn {
+      padding: 8px 4px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--bg-card); font-weight: 700; font-size: 13px; color: var(--text-main);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .amount-btn:hover { border-color: var(--coffee); color: var(--coffee-hover); }
+    .amount-btn.active { background: #fef3c7; border-color: var(--coffee); color: #92400e; }
+
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; background: #0f172a; color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      opacity: 0; transform: translateY(10px); pointer-events: none;
+      transition: all 0.25s ease; z-index: 500;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">ID</div>
+        <div class="brand-text">
+          <h1>Photo Studio ID <span style="font-size:12px;font-weight:700;color:var(--primary);">v1.8</span></h1>
+          <p>Generador de fotos de identificación a 300 DPI</p>
+        </div>
+      </div>
+
+      <nav class="stepper" aria-label="Pasos">
+        <button class="step-btn active" data-step="1" id="nav-step-1"><span class="step-num">1</span> Formato</button>
+        <button class="step-btn" data-step="2" id="nav-step-2"><span class="step-num">2</span> Foto y encuadre</button>
+        <button class="step-btn" data-step="3" id="nav-step-3" disabled><span class="step-num">3</span> Variantes</button>
+        <button class="step-btn" data-step="4" id="nav-step-4" disabled><span class="step-num">4</span> Ajuste y descarga</button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-coffee btn-sm" id="btn-open-coffee" title="Apoya el desarrollo de Photo Studio ID">
+          ☕ Invítame un café
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-open-settings" title="Temas de color y exportar/importar configuración">
+          ⚙️ Configuración
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-open-about" title="Créditos e información">
+          Acerca de
+        </button>
+        <button type="button" class="btn btn-outline-danger btn-sm" id="btn-header-new" title="Reiniciar para iniciar y configurar una nueva foto">
+          + Nueva foto
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- PASO 1: FORMATO Y CONFIGURACIÓN -->
+    <section class="step-panel active" id="step-1">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>1. Elige el tipo de foto y formato</h2>
+            <p>Selecciona una medida oficial a 300 DPI o crea un formato personalizado.</p>
+          </div>
+          <div class="format-grid" id="format-grid"></div>
+          <div class="custom-format-box">
+            <h3>Crear o editar medida personalizada</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="custom-name">Nombre del formato</label>
+                <input type="text" id="custom-name" class="form-control" placeholder="Ej. Licencia, Gafete..." />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="custom-dpi">Resolución (DPI)</label>
+                <input type="number" id="custom-dpi" class="form-control" value="300" min="72" max="600" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="custom-width">Ancho (mm)</label>
+                <input type="number" id="custom-width" class="form-control" value="35" min="10" max="200" step="0.5" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="custom-height">Alto (mm)</label>
+                <input type="number" id="custom-height" class="form-control" value="45" min="10" max="250" step="0.5" />
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-save-custom">+ Guardar formato personalizado</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Configuración de salida</h2>
+            <p>Define el estilo base antes de cargar la fotografía.</p>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="config-dpi">Resolución de impresión (DPI)</label>
+            <select id="config-dpi" class="form-control">
+              <option value="300" selected>300 DPI (Estándar fotográfico)</option>
+              <option value="350">350 DPI (Alta precisión)</option>
+              <option value="600">600 DPI (Ultra resolución)</option>
+              <option value="150">150 DPI (Borrador rápido)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Color de fondo</label>
+            <div class="swatch-row">
+              <button type="button" class="swatch-btn bg-swatch active" data-color="#ffffff" style="background:#ffffff;" title="Blanco puro"></button>
+              <button type="button" class="swatch-btn bg-swatch" data-color="#f1f5f9" style="background:#f1f5f9;" title="Gris muy claro"></button>
+              <button type="button" class="swatch-btn bg-swatch" data-color="#dbeafe" style="background:#dbeafe;" title="Azul cielo claro"></button>
+              <button type="button" class="swatch-btn bg-swatch" data-color="#2563eb" style="background:#2563eb;" title="Azul estudio"></button>
+              <button type="button" class="swatch-btn bg-swatch" data-color="#d1d5db" style="background:#d1d5db;" title="Gris neutro"></button>
+              <input type="color" id="config-bg-color" class="color-picker" value="#ffffff" title="Color personalizado" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="config-color-mode">Modo de color</label>
+            <select id="config-color-mode" class="form-control">
+              <option value="color" selected>Color</option>
+              <option value="bw">Blanco y negro (B/N)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="toggle-row" for="config-show-guide">
+              <span>Mostrar guía de óvalo, ojos, coronilla y mentón</span>
+              <input type="checkbox" id="config-show-guide" checked />
+            </label>
+          </div>
+          <div class="summary-box" id="step1-summary"></div>
+          <div class="step-footer">
+            <span></span>
+            <button type="button" class="btn btn-primary" id="btn-to-step-2">Continuar a Cargar foto →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PASO 2: CARGAR FOTO, ENCUADRE Y FONDO -->
+    <section class="step-panel" id="step-2">
+      <div class="card">
+        <div class="card-header">
+          <h2>2. Carga tu foto, ajusta el encuadre y el fondo</h2>
+          <p>Arrastra la imagen a cualquier parte de esta pantalla o usa el botón. Teclas <strong>+</strong> y <strong>-</strong> para zoom.</p>
+        </div>
+
+        <div id="dropzone-container">
+          <div class="dropzone" id="dropzone">
+            <div class="dropzone-icon">📷</div>
+            <h3>Arrastra y suelta tu fotografía aquí</h3>
+            <p>Compatible con JPG, PNG y WebP • También puedes pegar con Ctrl+V</p>
+            <button type="button" class="btn btn-primary" id="btn-select-file">Seleccionar archivo</button>
+            <input type="file" id="file-input" accept="image/*" class="hidden" />
+          </div>
+        </div>
+
+        <div id="editor-container" class="hidden">
+          <div class="grid-editor">
+            <div class="crop-stage-wrapper" id="crop-stage-wrapper">
+              <div class="crop-canvas-container" id="crop-container">
+                <canvas id="crop-canvas"></canvas>
+              </div>
+              <p class="stage-hint">
+                Arrastra para mover • Rueda del ratón o teclas <strong>+</strong> / <strong>-</strong> para zoom • <strong>0</strong> para centrar • Suelta otra foto para reemplazarla
+              </p>
+            </div>
+
+            <div style="background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px;">
+              <div class="panel-section">
+                <div class="panel-section-title">
+                  <span>Zoom y encuadre</span>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-auto-face" title="Detectar rostro y centrar (si el navegador lo soporta)">Auto-rostro</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-change-photo">Cambiar</button>
+                  </div>
+                </div>
+                <label class="form-label" style="font-size:12px;">Control rápido de zoom (teclas + y -)</label>
+                <div class="zoom-box">
+                  <button type="button" class="zoom-box-btn" id="btn-zoom-out" title="Reducir zoom (tecla -)">−</button>
+                  <div class="zoom-box-input-wrap">
+                    <input type="number" id="zoom-input" class="zoom-box-input" value="100" min="15" max="500" step="1" aria-label="Porcentaje de zoom" />
+                    <span>%</span>
+                  </div>
+                  <button type="button" class="zoom-box-btn" id="btn-zoom-in" title="Aumentar zoom (tecla +)">+</button>
+                </div>
+                <div class="slider-group"><input type="range" id="ctrl-zoom" min="0.15" max="5" step="0.01" value="1" /></div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Posición horizontal (X)</span><span class="slider-value" id="val-pos-x">0 px</span></div>
+                  <input type="range" id="ctrl-pos-x" min="-700" max="700" step="1" value="0" />
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Posición vertical (Y)</span><span class="slider-value" id="val-pos-y">0 px</span></div>
+                  <input type="range" id="ctrl-pos-y" min="-700" max="700" step="1" value="0" />
+                </div>
+                <div class="slider-group">
+                  <div class="slider-header"><span>Rotación</span><span class="slider-value" id="val-rotation">0°</span></div>
+                  <input type="range" id="ctrl-rotation" min="-45" max="45" step="0.5" value="0" />
+                </div>
+                <div class="form-row" style="margin-top: 10px;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-rotate-left">↺ -90°</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-rotate-right">↻ +90°</button>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-crop" style="width:100%; margin-top:8px;">Centrar y restablecer (0)</button>
+              </div>
+
+              <div class="panel-section">
+                <div class="panel-section-title"><span>Eliminar / cambiar fondo</span></div>
+                <label class="toggle-row" for="bg-remove-enabled" style="margin-bottom: 10px;">
+                  <span>Quitar fondo original (local)</span>
+                  <input type="checkbox" id="bg-remove-enabled" />
+                </label>
+                <div id="bg-remove-controls" class="hidden">
+                  <div class="form-row" style="margin-bottom: 10px;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-eyedropper">🎯 Gotero fondo</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-auto-sample">Auto-detectar</button>
+                  </div>
+                  <div class="slider-group">
+                    <div class="slider-header"><span>Tolerancia de color</span><span class="slider-value" id="val-bg-tolerance">38</span></div>
+                    <input type="range" id="ctrl-bg-tolerance" min="5" max="110" step="1" value="38" />
+                  </div>
+                  <div class="slider-group">
+                    <div class="slider-header"><span>Suavizado de borde</span><span class="slider-value" id="val-bg-softness">14</span></div>
+                    <input type="range" id="ctrl-bg-softness" min="0" max="45" step="1" value="14" />
+                  </div>
+                  <label class="toggle-row" for="bg-flood-mode" style="margin-top: 8px; margin-bottom: 10px;">
+                    <span>Solo bordes (proteger rostro/ropa)</span>
+                    <input type="checkbox" id="bg-flood-mode" checked />
+                  </label>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" style="font-size:12px;">Color de fondo de reemplazo</label>
+                  <div class="swatch-row">
+                    <button type="button" class="swatch-btn bg-swatch active" data-color="#ffffff" style="background:#ffffff;" title="Blanco puro"></button>
+                    <button type="button" class="swatch-btn bg-swatch" data-color="#f1f5f9" style="background:#f1f5f9;" title="Gris muy claro"></button>
+                    <button type="button" class="swatch-btn bg-swatch" data-color="#dbeafe" style="background:#dbeafe;" title="Azul cielo claro"></button>
+                    <button type="button" class="swatch-btn bg-swatch" data-color="#2563eb" style="background:#2563eb;" title="Azul estudio"></button>
+                    <button type="button" class="swatch-btn bg-swatch" data-color="#d1d5db" style="background:#d1d5db;" title="Gris neutro"></button>
+                    <input type="color" id="step2-bg-color" class="color-picker" value="#ffffff" title="Color personalizado" />
+                  </div>
+                </div>
+              </div>
+
+              <label class="toggle-row" for="ctrl-guide-step2">
+                <span>Mostrar guía de óvalo</span>
+                <input type="checkbox" id="ctrl-guide-step2" checked />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-footer">
+          <button type="button" class="btn btn-secondary" id="btn-back-to-1">← Volver a Formato</button>
+          <button type="button" class="btn btn-primary" id="btn-to-step-3" disabled>Generar 7 variantes →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PASO 3: VARIANTES -->
+    <section class="step-panel" id="step-3">
+      <div class="card">
+        <div class="card-header">
+          <h2>3. Elige una variante procesada</h2>
+          <p>Se generaron 7 estilos fotográficos mediante Canvas 2D. Haz clic en tu favorita para pasar al ajuste fino.</p>
+        </div>
+        <div class="variants-grid" id="variants-grid"></div>
+        <div class="step-footer">
+          <button type="button" class="btn btn-secondary" id="btn-back-to-2">← Ajustar encuadre</button>
+          <button type="button" class="btn btn-primary" id="btn-to-step-4">Ir a Ajuste fino y descarga →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PASO 4: AJUSTE FINO, VISTA PREVIA DE PLANTILLA, PDF, IMPRESIÓN Y DESCARGA -->
+    <section class="step-panel" id="step-4">
+      <div class="grid-editor">
+        <div class="card" style="padding: 20px;">
+          <div class="card-header" style="margin-bottom: 14px;">
+            <h2>4. Vista previa individual y de plantilla</h2>
+            <p>Verifica el recorte individual y la distribución exacta en la hoja antes de imprimir o exportar a PDF.</p>
+          </div>
+          <div class="final-preview-stage">
+            <canvas id="final-canvas"></canvas>
+            <div class="spec-pill-list" id="final-specs"></div>
+          </div>
+
+          <div class="sheet-preview-stage">
+            <div style="width:100%; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+              <strong style="font-size:13px; color:var(--text-main);">Vista previa de plantilla lista para imprimir</strong>
+              <span class="spec-pill" id="sheet-preview-badge">Carta Vertical • 0 fotos</span>
+            </div>
+            <canvas id="sheet-preview-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="margin-bottom: 16px;">
+            <h2>Ajuste fino y exportación</h2>
+            <p>Base: <strong id="selected-variant-label">Original equilibrada</strong></p>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header"><span>Brillo</span><span class="slider-value" id="val-brightness">0</span></div>
+            <input type="range" id="fine-brightness" min="-50" max="50" step="1" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span>Contraste</span><span class="slider-value" id="val-contrast">0</span></div>
+            <input type="range" id="fine-contrast" min="-50" max="50" step="1" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span>Saturación</span><span class="slider-value" id="val-saturation">0</span></div>
+            <input type="range" id="fine-saturation" min="-100" max="100" step="1" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span>Calidez (Temperatura)</span><span class="slider-value" id="val-warmth">0</span></div>
+            <input type="range" id="fine-warmth" min="-50" max="50" step="1" value="0" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Color de fondo</label>
+            <div class="swatch-row">
+              <button type="button" class="swatch-btn bg-swatch active" data-color="#ffffff" style="background:#ffffff;"></button>
+              <button type="button" class="swatch-btn bg-swatch" data-color="#f1f5f9" style="background:#f1f5f9;"></button>
+              <button type="button" class="swatch-btn bg-swatch" data-color="#dbeafe" style="background:#dbeafe;"></button>
+              <button type="button" class="swatch-btn bg-swatch" data-color="#2563eb" style="background:#2563eb;"></button>
+              <input type="color" id="fine-bg-color" class="color-picker" value="#ffffff" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="jpg-quality">Calidad JPG (<span id="val-quality">96%</span>)</label>
+            <input type="range" id="jpg-quality" min="70" max="100" step="1" value="96" />
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-fine" style="width:100%; margin-bottom:12px;">Restablecer ajustes finos</button>
+
+          <button type="button" class="btn btn-success" id="btn-download" style="width:100%; padding: 11px; margin-bottom: 10px;">
+            ⬇ Descargar foto individual (300 DPI)
+          </button>
+
+          <div class="panel-section" style="background: var(--bg-subtle); margin-bottom: 0;">
+            <div class="panel-section-title" style="margin-bottom:8px;">
+              <span>Plantilla para imprimir</span>
+              <span class="slider-value" id="sheet-max-label">Máx: 1</span>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" for="sheet-paper-size" style="font-size:12px;">Tamaño de papel</label>
+              <select id="sheet-paper-size" class="form-control" style="padding: 6px 10px; font-size: 13px;">
+                <option value="carta" selected>Carta (8.5 × 11 in / 215.9 × 279.4 mm)</option>
+                <option value="media_carta">1/2 Carta (5.5 × 8.5 in / 139.7 × 215.9 mm)</option>
+                <option value="4x6">4 × 6 pulgadas (101.6 × 152.4 mm)</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" style="font-size:12px;">Orientación del papel</label>
+              <div class="segmented" role="group" aria-label="Orientación del papel">
+                <button type="button" id="btn-orient-portrait" class="active">Vertical</button>
+                <button type="button" id="btn-orient-landscape">Horizontal</button>
+              </div>
+            </div>
+
+            <div class="slider-group" style="margin-bottom: 10px;">
+              <div class="slider-header">
+                <span>Cantidad de fotos en la plantilla</span>
+                <span class="slider-value" id="val-sheet-qty">1</span>
+              </div>
+              <div class="sheet-qty-row">
+                <input type="range" id="sheet-qty-range" min="1" max="1" step="1" value="1" />
+                <input type="number" id="sheet-qty-input" class="sheet-qty-input" min="1" max="1" step="1" value="1" aria-label="Cantidad de fotos en la plantilla" />
+              </div>
+            </div>
+
+            <label class="toggle-row" for="sheet-cut-lines" style="margin-bottom: 10px; padding: 6px 10px; font-size: 12px;">
+              <span id="sheet-cut-lines-label">Incluir guías de corte</span>
+              <input type="checkbox" id="sheet-cut-lines" checked />
+            </label>
+
+            <button type="button" class="btn btn-dark" id="btn-print-sheet" style="width:100%; padding: 10px; margin-bottom: 8px;">
+              🖨 Imprimir plantilla directo
+            </button>
+            <button type="button" class="btn btn-pdf" id="btn-download-pdf" style="width:100%; padding: 10px; margin-bottom: 8px;">
+              📄 Guardar plantilla (PDF escala real)
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-download-sheet" style="width:100%; padding: 10px;">
+              ⬇ Descargar plantilla (JPG 300 DPI)
+            </button>
+          </div>
+
+          <div class="step-footer" style="margin-top: 16px; padding-top: 12px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-back-to-3">← Cambiar variante</button>
+            <button type="button" class="btn btn-outline-danger btn-sm" id="btn-start-over">+ Nueva foto</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: CONFIGURACIÓN (TEMAS + EXPORTAR/IMPORTAR JSON) -->
+  <div class="modal-backdrop" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-dialog" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3 id="settings-title">⚙️ Configuración</h3>
+        <button type="button" class="modal-close" data-close="modal-settings" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-label" style="font-size:14px; margin-bottom:10px;">Tema de colores</div>
+        <div class="theme-grid" id="theme-grid"></div>
+
+        <div class="panel-section" style="margin-bottom:0; background: var(--bg-subtle);">
+          <div class="panel-section-title" style="margin-bottom:6px;">
+            <span>Respaldo de configuración (.json)</span>
+          </div>
+          <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:12px;">
+            Guarda o restaura tu tema elegido, formatos personalizados, resolución (DPI), color de fondo, guía y preferencias de hoja.
+          </p>
+          <div class="form-row">
+            <button type="button" class="btn btn-primary" id="btn-export-json">⬇ Exportar .json</button>
+            <button type="button" class="btn btn-secondary" id="btn-import-json">⬆ Importar .json</button>
+          </div>
+          <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="modal-settings">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ACERCA DE -->
+  <div class="modal-backdrop" id="modal-about" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="about-title">ℹ️ Acerca de Photo Studio ID</h3>
+        <button type="button" class="modal-close" data-close="modal-about" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body" style="font-size: 14px; color: var(--text-muted);">
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
+          <div class="brand-icon" style="width:52px; height:52px; font-size:20px;">ID</div>
+          <div>
+            <div style="font-size:18px; font-weight:800; color:var(--text-main);">Photo Studio ID</div>
+            <div style="font-size:13px; color:var(--primary); font-weight:700;">Versión 1.8</div>
+          </div>
+        </div>
+
+        <div class="bank-box" style="margin-top:0;">
+          <div class="bank-row">
+            <span class="bank-label">Desarrollador</span>
+            <span class="bank-value">José Serapio Mariano Arellano</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Versión</span>
+            <span class="bank-value">1.8 (2026)</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Tecnología utilizada</span>
+            <span class="bank-value">HTML5, CSS3, JavaScript (ES6+), Canvas 2D API, Generador PDF/JFIF nativo, Web FaceDetector API</span>
+          </div>
+        </div>
+
+        <p style="font-size:13px; line-height:1.55;">
+          Herramienta 100% local y privada para preparar fotografías de identificación con medidas exactas a 300 DPI, 10 temas personalizables, respaldo en JSON, plantillas con orientación vertical/horizontal, impresión directa y exportación a PDF sin perder escala.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-coffee" id="btn-about-coffee">☕ Invítame un café</button>
+        <button type="button" class="btn btn-secondary" data-close="modal-about">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INVÍTAME UN CAFÉ -->
+  <div class="modal-backdrop" id="modal-coffee" role="dialog" aria-modal="true" aria-labelledby="coffee-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="coffee-title">☕ Invítame un café</h3>
+        <button type="button" class="modal-close" data-close="modal-coffee" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body" style="font-size: 13.5px; color: var(--text-muted);">
+        <p style="margin-bottom: 12px; color: var(--text-main); line-height: 1.55;">
+          <strong>Photo Studio ID</strong> te ahorra tiempo y te ayuda a entregar fotos profesionales con medidas exactas desde tu computadora, sin suscripciones ni marcas de agua.
+          Si esta herramienta te ha sido útil en tu trabajo o negocio, <strong>considera invitarme un café</strong> para seguir manteniéndola y agregando nuevas funciones. ¡Cada apoyo cuenta muchísimo!
+        </p>
+
+        <div class="form-label" style="margin-top: 8px;">Elige un monto o ingresa uno libre (MXN):</div>
+        <div class="amount-grid" id="donation-amounts">
+          <button type="button" class="amount-btn" data-amount="20">$20</button>
+          <button type="button" class="amount-btn active" data-amount="30">$30</button>
+          <button type="button" class="amount-btn" data-amount="50">$50</button>
+          <button type="button" class="amount-btn" data-amount="100">$100</button>
+          <button type="button" class="amount-btn" data-amount="200">$200</button>
+        </div>
+        <div class="form-group" style="margin-bottom: 12px;">
+          <input type="number" id="donation-custom-amount" class="form-control" min="1" step="1" placeholder="Monto libre en MXN (opcional)" value="30" />
+        </div>
+
+        <a id="btn-paypal-link" href="https://www.paypal.com/paypalme/jsmariano23/30" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width:100%; padding:11px; background:#0070ba;">
+          💳 Donar $30 MXN con PayPal
+        </a>
+
+        <div class="bank-box" style="margin-top: 14px; margin-bottom: 4px;">
+          <div style="font-weight:700; color:var(--text-main); margin-bottom:8px;">🏦 Transferencia electrónica (SPEI)</div>
+          <div class="bank-row">
+            <span class="bank-label">Titular</span>
+            <span class="bank-value">José Serapio Mariano Arellano</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Banco</span>
+            <span class="bank-value">Santander México</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Cuenta CLABE</span>
+            <span class="bank-value clabe-mono" id="clabe-text">0144 2760 5552 147605</span>
+          </div>
+          <div class="bank-row">
+            <span class="bank-label">Concepto</span>
+            <span class="bank-value">Donación por Photo Studio ID</span>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-clabe" style="flex:1;">📋 Copiar CLABE</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-concept" style="flex:1;">📋 Copiar concepto</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="modal-coffee">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // --- TEMAS DE COLOR (los 9 de la captura + Turquesa) ---
+      const THEMES = [
+        {
+          id: 'claro', name: 'Claro',
+          vars: { '--bg-app': '#f3f5f8', '--bg-card': '#ffffff', '--bg-subtle': '#f8fafc', '--text-main': '#1e293b', '--text-muted': '#475569', '--text-light': '#64748b', '--primary': '#475569', '--primary-hover': '#334155', '--primary-soft': '#e9eef4', '--border': '#e2e8f0', '--border-strong': '#cbd5e1' }
+        },
+        {
+          id: 'oscuro', name: 'Oscuro',
+          vars: { '--bg-app': '#161b22', '--bg-card': '#21262d', '--bg-subtle': '#1b2129', '--text-main': '#e6edf3', '--text-muted': '#b1bac4', '--text-light': '#8b949e', '--primary': '#5878a3', '--primary-hover': '#6b8dba', '--primary-soft': '#283344', '--border': '#30363d', '--border-strong': '#484f58' }
+        },
+        {
+          id: 'azul', name: 'Azul',
+          vars: { '--bg-app': '#edf4fb', '--bg-card': '#f9fcff', '--bg-subtle': '#f0f6fc', '--text-main': '#1b365d', '--text-muted': '#3a5a85', '--text-light': '#5c7ba3', '--primary': '#2c5f94', '--primary-hover': '#224b75', '--primary-soft': '#e0ecf9', '--border': '#cde0f2', '--border-strong': '#a9c7e6' }
+        },
+        {
+          id: 'amarillo', name: 'Amarillo',
+          vars: { '--bg-app': '#fcf6dc', '--bg-card': '#fffdf2', '--bg-subtle': '#f9f3d9', '--text-main': '#4a3d17', '--text-muted': '#6b5927', '--text-light': '#8a763c', '--primary': '#8c6d23', '--primary-hover': '#70561a', '--primary-soft': '#f3e9c1', '--border': '#e6d8a8', '--border-strong': '#d4c182' }
+        },
+        {
+          id: 'naranja', name: 'Naranja',
+          vars: { '--bg-app': '#fceee2', '--bg-card': '#fffaf5', '--bg-subtle': '#f9ede2', '--text-main': '#4d2b16', '--text-muted': '#754629', '--text-light': '#946243', '--primary': '#9e5726', '--primary-hover': '#80441c', '--primary-soft': '#f4decb', '--border': '#e8cab2', '--border-strong': '#d6ae8e' }
+        },
+        {
+          id: 'rosa', name: 'Rosa',
+          vars: { '--bg-app': '#f8ebf0', '--bg-card': '#fff8fb', '--bg-subtle': '#f5e7ec', '--text-main': '#4d2335', '--text-muted': '#754056', '--text-light': '#965d75', '--primary': '#8e4465', '--primary-hover': '#733550', '--primary-soft': '#edd7e0', '--border': '#e0c0cd', '--border-strong': '#cca0b2' }
+        },
+        {
+          id: 'verde_militar', name: 'Verde militar',
+          vars: { '--bg-app': '#edf0e6', '--bg-card': '#f9fbf6', '--bg-subtle': '#eaeee3', '--text-main': '#2f3822', '--text-muted': '#4d593b', '--text-light': '#697854', '--primary': '#58693e', '--primary-hover': '#45542f', '--primary-soft': '#dde4d2', '--border': '#cdd6be', '--border-strong': '#b4c29f' }
+        },
+        {
+          id: 'violeta', name: 'Violeta',
+          vars: { '--bg-app': '#f2ecf8', '--bg-card': '#fbf9fe', '--bg-subtle': '#efe8f6', '--text-main': '#35224d', '--text-muted': '#573c7a', '--text-light': '#765b99', '--primary': '#674694', '--primary-hover': '#523678', '--primary-soft': '#e4d8f2', '--border': '#d3c2e6', '--border-strong': '#b9a2d6' }
+        },
+        {
+          id: 'marron', name: 'Marrón',
+          vars: { '--bg-app': '#f2eae2', '--bg-card': '#fcf9f5', '--bg-subtle': '#eee5dc', '--text-main': '#3d2c1f', '--text-muted': '#614836', '--text-light': '#806551', '--primary': '#73533b', '--primary-hover': '#5b402c', '--primary-soft': '#e4d6c8', '--border': '#d6c3b2', '--border-strong': '#bfa691' }
+        },
+        {
+          id: 'turquesa', name: 'Turquesa',
+          vars: { '--bg-app': '#e6f5f4', '--bg-card': '#f7fcfb', '--bg-subtle': '#e2f2f0', '--text-main': '#163d3b', '--text-muted': '#2d6360', '--text-light': '#4a8581', '--primary': '#1e7f7a', '--primary-hover': '#16635f', '--primary-soft': '#d1ece9', '--border': '#b8dfdc', '--border-strong': '#93cbc6' }
+        }
+      ];
+
+      const applyTheme = (themeId, save = true) => {
+        const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+        const root = document.documentElement;
+        Object.entries(theme.vars).forEach(([k, v]) => root.style.setProperty(k, v));
+        state.themeId = theme.id;
+        if (save) {
+          try { localStorage.setItem('photo_studio_id_theme_v1', theme.id); } catch {}
+        }
+        renderThemeGrid();
+      };
+
+      const renderThemeGrid = () => {
+        const grid = document.getElementById('theme-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        THEMES.forEach((t) => {
+          const card = document.createElement('div');
+          card.className = `theme-card${state.themeId === t.id ? ' active' : ''}`;
+          card.style.background = t.vars['--bg-app'];
+          card.style.color = t.vars['--text-main'];
+          card.innerHTML = `
+            <div class="theme-card-title">${t.name}</div>
+            <div class="theme-card-preview" style="background:${t.vars['--bg-card']};">
+              <div class="theme-bar-top" style="background:${t.vars['--primary']};"></div>
+              <div class="theme-bar-mid" style="background:${t.vars['--bg-subtle']};"></div>
+              <div class="theme-bar-bot" style="background:${t.vars['--primary']};"></div>
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            applyTheme(t.id, true);
+            showToast(`Tema "${t.name}" aplicado.`);
+          });
+          grid.appendChild(card);
+        });
+      };
+
+      const mmToPx = (mm, dpi) => Math.round((mm / 25.4) * dpi);
+      const mmToPt = (mm) => (mm / 25.4) * 72;
+      const clamp = (val, min = 0, max = 255) => (val < min ? min : val > max ? max : val);
+
+      const showToast = (msg) => {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => el.classList.remove('show'), 2800);
+      };
+
+      const setJpegDpi = (dataUrl, dpi) => {
+        const base64 = dataUrl.split(',')[1];
+        const raw = atob(base64);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+
+        if (
+          bytes[0] === 0xFF && bytes[1] === 0xD8 &&
+          bytes[2] === 0xFF && bytes[3] === 0xE0 &&
+          bytes[6] === 0x4A && bytes[7] === 0x46 &&
+          bytes[8] === 0x49 && bytes[9] === 0x46 && bytes[10] === 0x00
+        ) {
+          bytes[13] = 1;
+          bytes[14] = (dpi >> 8) & 0xFF;
+          bytes[15] = dpi & 0xFF;
+          bytes[16] = (dpi >> 8) & 0xFF;
+          bytes[17] = dpi & 0xFF;
+          return new Blob([bytes], { type: 'image/jpeg' });
+        }
+
+        const jfifSegment = new Uint8Array([
+          0xFF, 0xE0, 0x00, 0x10,
+          0x4A, 0x46, 0x49, 0x46, 0x00,
+          0x01, 0x01, 0x01,
+          (dpi >> 8) & 0xFF, dpi & 0xFF,
+          (dpi >> 8) & 0xFF, dpi & 0xFF,
+          0x00, 0x00
+        ]);
+        const merged = new Uint8Array(bytes.length + jfifSegment.length);
+        merged.set(bytes.subarray(0, 2), 0);
+        merged.set(jfifSegment, 2);
+        merged.set(bytes.subarray(2), 2 + jfifSegment.length);
+        return new Blob([merged], { type: 'image/jpeg' });
+      };
+
+      const createSingleImagePdfBlob = (jpegBytes, imgWidthPx, imgHeightPx, pageWidthMm, pageHeightMm) => {
+        const pageW = mmToPt(pageWidthMm).toFixed(2);
+        const pageH = mmToPt(pageHeightMm).toFixed(2);
+        const encoder = new TextEncoder();
+        const chunks = [];
+        const offsets = [0];
+        let totalLen = 0;
+
+        const pushStr = (s) => { const b = encoder.encode(s); chunks.push(b); totalLen += b.length; };
+        const pushBytes = (b) => { chunks.push(b); totalLen += b.length; };
+
+        pushStr('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+        offsets.push(totalLen);
+        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+        offsets.push(totalLen);
+        pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+        offsets.push(totalLen);
+        pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+        offsets.push(totalLen);
+        pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgWidthPx} /Height ${imgHeightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+        pushBytes(jpegBytes);
+        pushStr('\nendstream\nendobj\n');
+        const content = `q\n${pageW} 0 0 ${pageH} 0 0 cm\n/Im0 Do\nQ\n`;
+        offsets.push(totalLen);
+        pushStr(`5 0 obj\n<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
+        const xrefStart = totalLen;
+        pushStr(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+        for (let i = 1; i < offsets.length; i++) pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+        pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+        return new Blob(chunks, { type: 'application/pdf' });
+      };
+
+      const PAPER_SIZES = {
+        carta: { id: 'carta', name: 'Carta', widthMm: 215.9, heightMm: 279.4, marginMm: 10, gapMm: 4 },
+        media_carta: { id: 'media_carta', name: '1/2 Carta', widthMm: 139.7, heightMm: 215.9, marginMm: 8, gapMm: 4 },
+        '4x6': { id: '4x6', name: '4×6"', widthMm: 101.6, heightMm: 152.4, marginMm: 5, gapMm: 3 }
+      };
+
+      const DEFAULT_FORMATS = [
+        { id: 'infantil', name: 'Infantil', widthMm: 25, heightMm: 30, builtin: true, oval: false },
+        { id: 'cartilla', name: 'Cartilla Militar de México', widthMm: 35, heightMm: 45, builtin: true, oval: false },
+        { id: 'pasaporte', name: 'Pasaporte Mexicano', widthMm: 35, heightMm: 45, builtin: true, oval: false },
+        { id: 'credencial', name: 'Credencial', widthMm: 30, heightMm: 40, builtin: true, oval: false },
+        { id: 'visa-usa', name: 'Visa USA', widthMm: 51, heightMm: 51, builtin: true, oval: false },
+        { id: 'diploma', name: 'Diploma', widthMm: 50, heightMm: 70, builtin: true, oval: true },
+        { id: 'titulo', name: 'Título', widthMm: 60, heightMm: 90, builtin: true, oval: true }
+      ];
+
+      const VARIANTS = [
+        { id: 'balanced', name: 'Original equilibrada', desc: 'Color fiel con balance ligero de luz y contraste.', params: { brightness: 4, contrast: 8, saturation: 4, warmth: 0, sharpen: 0.12, soften: 0, vignette: 0, bw: false } },
+        { id: 'studio-soft', name: 'Estudio suave', desc: 'Iluminación difusa que suaviza sombras y textura.', params: { brightness: 8, contrast: -4, saturation: -4, warmth: 4, sharpen: 0, soften: 0.32, vignette: 0, bw: false } },
+        { id: 'sharp-contrast', name: 'Alta nitidez y contraste', desc: 'Definición clara ideal para trámites e impresión.', params: { brightness: 2, contrast: 20, saturation: 6, warmth: -2, sharpen: 0.45, soften: 0, vignette: 0, bw: false } },
+        { id: 'warm-natural', name: 'Piel cálida natural', desc: 'Tono ligeramente cálido y aspecto saludable.', params: { brightness: 6, contrast: 6, saturation: 10, warmth: 16, sharpen: 0.08, soften: 0.1, vignette: 0, bw: false } },
+        { id: 'cool-clean', name: 'Luz fría limpia', desc: 'Blanco nítido con temperatura fresca y profesional.', params: { brightness: 6, contrast: 10, saturation: -2, warmth: -14, sharpen: 0.18, soften: 0, vignette: 0, bw: false } },
+        { id: 'classic-bw', name: 'Blanco y negro clásico', desc: 'Escala de grises equilibrada de estilo tradicional.', params: { brightness: 4, contrast: 18, saturation: -100, warmth: 0, sharpen: 0.22, soften: 0, vignette: 0, bw: true } },
+        { id: 'subtle-depth', name: 'Profundidad sutil', desc: 'Ligero sombreado perimetral que resalta el rostro.', params: { brightness: 5, contrast: 12, saturation: 2, warmth: 2, sharpen: 0.15, soften: 0, vignette: 0.18, bw: false } }
+      ];
+
+      const loadCustomFormats = () => {
+        try {
+          const saved = localStorage.getItem('id_studio_custom_formats_v1');
+          return saved ? JSON.parse(saved) : [];
+        } catch { return []; }
+      };
+      const loadSavedTheme = () => {
+        try { return localStorage.getItem('photo_studio_id_theme_v1') || 'claro'; } catch { return 'claro'; }
+      };
+
+      const state = {
+        themeId: loadSavedTheme(),
+        currentStep: 1,
+        formats: [...DEFAULT_FORMATS, ...loadCustomFormats()],
+        selectedFormatId: 'pasaporte',
+        dpi: 300,
+        bgColor: '#ffffff',
+        colorMode: 'color',
+        showGuide: true,
+        image: null,
+        processedSourceCanvas: null,
+        imageName: 'foto',
+        crop: { zoom: 1, x: 0, y: 0, rotation: 0 },
+        previewScale: 1,
+        selectedVariantId: 'balanced',
+        fine: { brightness: 0, contrast: 0, saturation: 0, warmth: 0, bgColor: '#ffffff', quality: 96 },
+        bgRemove: { enabled: false, tolerance: 38, softness: 14, floodOnly: true, targetRgb: { r: 245, g: 245, b: 245 }, eyedropperActive: false },
+        sheet: { paperId: 'carta', orientation: 'portrait', count: null, maxCount: 1, cols: 1, rows: 1 }
+      };
+
+      const triggerDownload = (blob, filename) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Descargado: ${filename}`);
+      };
+
+      // --- EXPORTAR / IMPORTAR CONFIGURACIÓN .JSON ---
+      const exportSettingsJson = () => {
+        const payload = {
+          app: 'Photo Studio ID',
+          version: '1.8',
+          exportedAt: new Date().toISOString(),
+          themeId: state.themeId,
+          dpi: state.dpi,
+          bgColor: state.bgColor,
+          colorMode: state.colorMode,
+          showGuide: state.showGuide,
+          selectedFormatId: state.selectedFormatId,
+          quality: state.fine.quality,
+          sheet: {
+            paperId: state.sheet.paperId,
+            orientation: state.sheet.orientation,
+            cutLines: document.getElementById('sheet-cut-lines').checked
+          },
+          customFormats: state.formats.filter((f) => !f.builtin)
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        triggerDownload(blob, 'photo_studio_id_config.json');
+      };
+
+      const importSettingsJson = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const data = JSON.parse(ev.target.result);
+            if (!data || typeof data !== 'object') throw new Error('Formato inválido');
+
+            if (data.themeId && THEMES.some((t) => t.id === data.themeId)) applyTheme(data.themeId, true);
+            if (Array.isArray(data.customFormats)) {
+              const valid = data.customFormats.filter((f) => f && f.id && f.name && Number(f.widthMm) >= 10 && Number(f.heightMm) >= 10)
+                .map((f) => ({ id: String(f.id), name: String(f.name), widthMm: Number(f.widthMm), heightMm: Number(f.heightMm), builtin: false, oval: Boolean(f.oval) }));
+              state.formats = [...DEFAULT_FORMATS, ...valid];
+              try { localStorage.setItem('id_studio_custom_formats_v1', JSON.stringify(valid)); } catch {}
+            }
+            if (data.selectedFormatId && state.formats.some((f) => f.id === data.selectedFormatId)) {
+              state.selectedFormatId = data.selectedFormatId;
+            }
+            if (data.dpi && Number(data.dpi) >= 72 && Number(data.dpi) <= 600) {
+              state.dpi = Number(data.dpi);
+              document.getElementById('config-dpi').value = String(state.dpi);
+            }
+            if (data.bgColor) syncBgSwatches(String(data.bgColor));
+            if (data.colorMode === 'color' || data.colorMode === 'bw') {
+              state.colorMode = data.colorMode;
+              document.getElementById('config-color-mode').value = data.colorMode;
+            }
+            if (typeof data.showGuide === 'boolean') {
+              state.showGuide = data.showGuide;
+              document.getElementById('config-show-guide').checked = data.showGuide;
+              document.getElementById('ctrl-guide-step2').checked = data.showGuide;
+            }
+            if (data.quality && Number(data.quality) >= 70 && Number(data.quality) <= 100) {
+              state.fine.quality = Number(data.quality);
+              document.getElementById('jpg-quality').value = String(state.fine.quality);
+              document.getElementById('val-quality').textContent = `${state.fine.quality}%`;
+            }
+            if (data.sheet && typeof data.sheet === 'object') {
+              if (data.sheet.paperId && PAPER_SIZES[data.sheet.paperId]) {
+                state.sheet.paperId = data.sheet.paperId;
+                document.getElementById('sheet-paper-size').value = data.sheet.paperId;
+              }
+              if (data.sheet.orientation === 'portrait' || data.sheet.orientation === 'landscape') {
+                state.sheet.orientation = data.sheet.orientation;
+              }
+              if (typeof data.sheet.cutLines === 'boolean') {
+                document.getElementById('sheet-cut-lines').checked = data.sheet.cutLines;
+              }
+            }
+
+            renderFormats();
+            updateStep1Summary();
+            syncSheetQuantityUI(true);
+            if (state.image && state.currentStep === 2) renderCropCanvas();
+            if (state.image && state.currentStep === 4) renderFinalPreview();
+            showToast('Configuración importada correctamente.');
+          } catch {
+            showToast('No se pudo leer el archivo .json de configuración.');
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      const getSelectedFormat = () => state.formats.find((f) => f.id === state.selectedFormatId) || state.formats[0];
+      const isOvalFormat = (fmt) => Boolean(fmt.oval || fmt.id === 'diploma' || fmt.id === 'titulo');
+      const getTargetSize = () => {
+        const fmt = getSelectedFormat();
+        return {
+          widthPx: mmToPx(fmt.widthMm, state.dpi),
+          heightPx: mmToPx(fmt.heightMm, state.dpi),
+          widthMm: fmt.widthMm,
+          heightMm: fmt.heightMm,
+          name: fmt.name,
+          oval: isOvalFormat(fmt)
+        };
+      };
+
+      const getEffectivePaper = () => {
+        const base = PAPER_SIZES[state.sheet.paperId] || PAPER_SIZES.carta;
+        const isLandscape = state.sheet.orientation === 'landscape';
+        return {
+          ...base,
+          widthMm: isLandscape ? base.heightMm : base.widthMm,
+          heightMm: isLandscape ? base.widthMm : base.heightMm,
+          orientationLabel: isLandscape ? 'Horizontal' : 'Vertical'
+        };
+      };
+
+      const getSheetLayout = () => {
+        const t = getTargetSize();
+        const paper = getEffectivePaper();
+        const sheetW = mmToPx(paper.widthMm, state.dpi);
+        const sheetH = mmToPx(paper.heightMm, state.dpi);
+        const margin = mmToPx(paper.marginMm, state.dpi);
+        const gap = mmToPx(paper.gapMm, state.dpi);
+        const cols = Math.max(1, Math.floor((sheetW - margin * 2 + gap) / (t.widthPx + gap)));
+        const rows = Math.max(1, Math.floor((sheetH - margin * 2 + gap) / (t.heightPx + gap)));
+        return { paper, sheetW, sheetH, margin, gap, cols, rows, maxCount: cols * rows };
+      };
+
+      const syncSheetQuantityUI = (resetToMax = false) => {
+        const layout = getSheetLayout();
+        const t = getTargetSize();
+        state.sheet.maxCount = layout.maxCount;
+        state.sheet.cols = layout.cols;
+        state.sheet.rows = layout.rows;
+
+        if (resetToMax || state.sheet.count === null || state.sheet.count > layout.maxCount) {
+          state.sheet.count = layout.maxCount;
+        }
+        state.sheet.count = Math.max(1, Math.min(layout.maxCount, Math.round(state.sheet.count)));
+
+        const rangeEl = document.getElementById('sheet-qty-range');
+        const inputEl = document.getElementById('sheet-qty-input');
+        rangeEl.min = 1; rangeEl.max = layout.maxCount; rangeEl.value = state.sheet.count;
+        inputEl.min = 1; inputEl.max = layout.maxCount; inputEl.value = state.sheet.count;
+
+        document.getElementById('sheet-max-label').textContent = `Máx: ${layout.maxCount}`;
+        document.getElementById('val-sheet-qty').textContent = `${state.sheet.count} foto${state.sheet.count === 1 ? '' : 's'}`;
+        document.getElementById('sheet-cut-lines-label').textContent = t.oval ? 'Incluir guías de corte ovaladas' : 'Incluir guías de corte';
+        document.getElementById('btn-download-sheet').textContent = `⬇ Descargar ${layout.paper.name} (${state.sheet.count} ${state.sheet.count === 1 ? 'foto' : 'fotos'})`;
+
+        document.getElementById('btn-orient-portrait').classList.toggle('active', state.sheet.orientation === 'portrait');
+        document.getElementById('btn-orient-landscape').classList.toggle('active', state.sheet.orientation === 'landscape');
+      };
+
+      const drawSheetOntoCanvas = (canvas, isPreview = false) => {
+        const t = getTargetSize();
+        const layout = getSheetLayout();
+        const count = Math.max(1, Math.min(layout.maxCount, state.sheet.count || layout.maxCount));
+        const cutLines = document.getElementById('sheet-cut-lines').checked;
+
+        let scale = 1;
+        if (isPreview) scale = Math.min(720 / layout.sheetW, 440 / layout.sheetH);
+
+        const w = Math.max(1, Math.round(layout.sheetW * scale));
+        const h = Math.max(1, Math.round(layout.sheetH * scale));
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+
+        const photoW = t.widthPx * scale;
+        const photoH = t.heightPx * scale;
+        const gap = layout.gap * scale;
+        const totalW = layout.cols * photoW + (layout.cols - 1) * gap;
+        const totalH = layout.rows * photoH + (layout.rows - 1) * gap;
+        const startX = (w - totalW) / 2;
+        const startY = (h - totalH) / 2;
+        const photoCanvas = document.getElementById('final-canvas');
+
+        let placed = 0;
+        for (let r = 0; r < layout.rows && placed < count; r++) {
+          for (let c = 0; c < layout.cols && placed < count; c++) {
+            const x = startX + c * (photoW + gap);
+            const y = startY + r * (photoH + gap);
+
+            if (t.oval) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.ellipse(x + photoW / 2, y + photoH / 2, photoW / 2, photoH / 2, 0, 0, Math.PI * 2);
+              ctx.clip();
+              ctx.drawImage(photoCanvas, x, y, photoW, photoH);
+              ctx.restore();
+            } else {
+              ctx.drawImage(photoCanvas, x, y, photoW, photoH);
+            }
+
+            if (cutLines) {
+              ctx.save();
+              ctx.strokeStyle = isPreview ? '#475569' : '#64748b';
+              ctx.lineWidth = Math.max(1, isPreview ? 1.25 : Math.round(state.dpi / 150));
+              ctx.setLineDash(isPreview ? [5, 4] : [10, 7]);
+              if (t.oval) {
+                ctx.beginPath();
+                ctx.ellipse(x + photoW / 2, y + photoH / 2, photoW / 2, photoH / 2, 0, 0, Math.PI * 2);
+                ctx.stroke();
+              } else {
+                ctx.strokeRect(x, y, photoW, photoH);
+              }
+              ctx.restore();
+            }
+            placed++;
+          }
+        }
+
+        if (isPreview) {
+          document.getElementById('sheet-preview-badge').textContent = `${layout.paper.name} ${layout.paper.orientationLabel} • ${placed} ${placed === 1 ? 'foto' : 'fotos'}${t.oval ? ' (Óvalo)' : ''}`;
+        }
+        return placed;
+      };
+
+      const startNewPhoto = () => {
+        state.image = null; state.processedSourceCanvas = null; state.imageName = 'foto';
+        state.crop = { zoom: 1, x: 0, y: 0, rotation: 0 };
+        state.selectedVariantId = 'balanced';
+        state.bgRemove.enabled = false; state.bgRemove.eyedropperActive = false;
+        state.sheet.count = null;
+
+        document.getElementById('file-input').value = '';
+        document.getElementById('dropzone-container').classList.remove('hidden');
+        document.getElementById('editor-container').classList.add('hidden');
+        document.getElementById('bg-remove-enabled').checked = false;
+        document.getElementById('bg-remove-controls').classList.add('hidden');
+        document.getElementById('btn-eyedropper').classList.remove('active-tool');
+        document.getElementById('crop-container').classList.remove('eyedropper');
+        document.getElementById('btn-to-step-3').disabled = true;
+        document.getElementById('nav-step-3').disabled = true;
+        document.getElementById('nav-step-4').disabled = true;
+        resetFineControls();
+        goToStep(1);
+        showToast('Listo para configurar una nueva fotografía.');
+      };
+
+      const goToStep = (step) => {
+        if (step >= 3 && !state.image) { showToast('Primero carga una fotografía en el Paso 2.'); return; }
+        state.currentStep = step;
+        document.querySelectorAll('.step-panel').forEach((panel) => panel.classList.toggle('active', panel.id === `step-${step}`));
+        document.querySelectorAll('.step-btn').forEach((btn) => {
+          const s = Number(btn.dataset.step);
+          btn.classList.toggle('active', s === step);
+          btn.classList.toggle('completed', s < step);
+          if (s >= 3) btn.disabled = !state.image;
+        });
+        if (step === 2 && state.image) { setupCropCanvas(); renderCropCanvas(); }
+        if (step === 3 && state.image) { renderVariants(); }
+        if (step === 4 && state.image) { syncSheetQuantityUI(); renderFinalPreview(); }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const renderFormats = () => {
+        const grid = document.getElementById('format-grid');
+        grid.innerHTML = '';
+        state.formats.forEach((fmt) => {
+          const wPx = mmToPx(fmt.widthMm, state.dpi);
+          const hPx = mmToPx(fmt.heightMm, state.dpi);
+          const isSelected = fmt.id === state.selectedFormatId;
+          const maxPreview = 44;
+          const ratio = fmt.widthMm / fmt.heightMm;
+          const rectW = ratio >= 1 ? maxPreview : Math.round(maxPreview * ratio);
+          const rectH = ratio >= 1 ? Math.round(maxPreview / ratio) : maxPreview;
+          const oval = isOvalFormat(fmt);
+
+          const card = document.createElement('div');
+          card.className = `format-card${isSelected ? ' selected' : ''}`;
+          card.innerHTML = `
+            ${fmt.builtin ? `<span class="format-badge">${oval ? 'Óvalo' : `${state.dpi} DPI`}</span>` : `<button type="button" class="format-delete" title="Eliminar formato" data-del="${fmt.id}">✕</button>`}
+            <div class="format-preview-box"><div class="format-rect${oval ? ' oval' : ''}" style="width:${rectW}px;height:${rectH}px;"></div></div>
+            <div class="format-name">${fmt.name}</div>
+            <div class="format-dims">${fmt.widthMm} × ${fmt.heightMm} mm</div>
+            <div class="format-px">${wPx} × ${hPx} px</div>
+          `;
+          card.addEventListener('click', (e) => {
+            if (e.target.dataset.del) { e.stopPropagation(); deleteCustomFormat(e.target.dataset.del); return; }
+            state.selectedFormatId = fmt.id;
+            renderFormats(); updateStep1Summary(); syncSheetQuantityUI(true);
+          });
+          grid.appendChild(card);
+        });
+      };
+
+      const updateStep1Summary = () => {
+        const t = getTargetSize();
+        const layout = getSheetLayout();
+        document.getElementById('step1-summary').innerHTML = `
+          <strong>Seleccionado:</strong> ${t.name}${t.oval ? ' (Ovalada)' : ''}<br />
+          Medida física: <strong>${t.widthMm} × ${t.heightMm} mm</strong><br />
+          Tamaño final: <strong>${t.widthPx} × ${t.heightPx} px</strong> a <strong>${state.dpi} DPI</strong><br />
+          Capacidad en ${layout.paper.name} (${layout.paper.orientationLabel}): hasta <strong>${layout.maxCount} fotos</strong> (${layout.cols} × ${layout.rows})<br />
+          Modo: <strong>${state.colorMode === 'bw' ? 'Blanco y negro' : 'Color'}</strong>
+        `;
+      };
+
+      const deleteCustomFormat = (id) => {
+        state.formats = state.formats.filter((f) => f.id !== id);
+        localStorage.setItem('id_studio_custom_formats_v1', JSON.stringify(state.formats.filter((f) => !f.builtin)));
+        if (state.selectedFormatId === id) state.selectedFormatId = 'pasaporte';
+        renderFormats(); updateStep1Summary(); syncSheetQuantityUI(true);
+        showToast('Formato personalizado eliminado.');
+      };
+
+      const saveCustomFormat = () => {
+        const name = document.getElementById('custom-name').value.trim();
+        const widthMm = parseFloat(document.getElementById('custom-width').value);
+        const heightMm = parseFloat(document.getElementById('custom-height').value);
+        const dpi = parseInt(document.getElementById('custom-dpi').value, 10) || 300;
+        if (!name || isNaN(widthMm) || isNaN(heightMm) || widthMm < 10 || heightMm < 10) {
+          showToast('Completa un nombre y medidas válidas (mín. 10 mm).'); return;
+        }
+        const id = 'custom-' + Date.now();
+        state.formats.push({ id, name, widthMm, heightMm, builtin: false, oval: false });
+        state.selectedFormatId = id; state.dpi = dpi;
+        document.getElementById('config-dpi').value = String(dpi);
+        localStorage.setItem('id_studio_custom_formats_v1', JSON.stringify(state.formats.filter((f) => !f.builtin)));
+        document.getElementById('custom-name').value = '';
+        renderFormats(); updateStep1Summary(); syncSheetQuantityUI(true);
+        showToast(`Formato "${name}" guardado (${mmToPx(widthMm, dpi)} × ${mmToPx(heightMm, dpi)} px).`);
+      };
+
+      const syncBgSwatches = (color) => {
+        state.bgColor = color; state.fine.bgColor = color;
+        document.getElementById('config-bg-color').value = color;
+        document.getElementById('step2-bg-color').value = color;
+        document.getElementById('fine-bg-color').value = color;
+        document.querySelectorAll('.bg-swatch').forEach((btn) => btn.classList.toggle('active', btn.dataset.color.toLowerCase() === color.toLowerCase()));
+      };
+
+      const autoSampleCornerColor = () => {
+        if (!state.image) return;
+        const c = document.createElement('canvas');
+        const sw = Math.min(state.image.width, 200), sh = Math.min(state.image.height, 200);
+        c.width = sw; c.height = sh;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(state.image, 0, 0, sw, sh);
+        const pts = [[4, 4], [sw - 5, 4], [Math.floor(sw / 2), 4], [4, Math.floor(sh * 0.25)], [sw - 5, Math.floor(sh * 0.25)]];
+        let r = 0, g = 0, b = 0;
+        pts.forEach(([x, y]) => { const d = ctx.getImageData(x, y, 1, 1).data; r += d[0]; g += d[1]; b += d[2]; });
+        state.bgRemove.targetRgb = { r: Math.round(r / pts.length), g: Math.round(g / pts.length), b: Math.round(b / pts.length) };
+      };
+
+      const rebuildProcessedSource = () => {
+        if (!state.image || !state.bgRemove.enabled) { state.processedSourceCanvas = null; return; }
+        const maxDim = 1400, ratio = Math.min(1, maxDim / Math.max(state.image.width, state.image.height));
+        const w = Math.max(1, Math.round(state.image.width * ratio)), h = Math.max(1, Math.round(state.image.height * ratio));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d'); ctx.drawImage(state.image, 0, 0, w, h);
+        const imgData = ctx.getImageData(0, 0, w, h), data = imgData.data;
+        const { r: tr, g: tg, b: tb } = state.bgRemove.targetRgb;
+        const tol = state.bgRemove.tolerance, soft = state.bgRemove.softness, maxDist = tol + soft;
+        const colorDist = (i) => Math.sqrt((data[i] - tr) ** 2 + (data[i + 1] - tg) ** 2 + (data[i + 2] - tb) ** 2);
+
+        if (state.bgRemove.floodOnly) {
+          const visited = new Uint8Array(w * h), stack = [];
+          for (let x = 0; x < w; x++) stack.push(x);
+          for (let y = 0; y < Math.floor(h * 0.92); y++) { stack.push(y * w); stack.push(y * w + w - 1); }
+          while (stack.length > 0) {
+            const p = stack.pop(); if (visited[p]) continue; visited[p] = 1;
+            const idx = p * 4, d = colorDist(idx);
+            if (d <= maxDist) {
+              data[idx + 3] = d <= tol ? 0 : Math.min(data[idx + 3], Math.round(((d - tol) / Math.max(1, soft)) * 255));
+              const x = p % w, y = (p - x) / w;
+              if (x > 0 && !visited[p - 1]) stack.push(p - 1);
+              if (x < w - 1 && !visited[p + 1]) stack.push(p + 1);
+              if (y > 0 && !visited[p - w]) stack.push(p - w);
+              if (y < h - 1 && !visited[p + w]) stack.push(p + w);
+            }
+          }
+        } else {
+          for (let i = 0; i < data.length; i += 4) {
+            const d = colorDist(i);
+            if (d <= tol) data[i + 3] = 0;
+            else if (d <= maxDist) data[i + 3] = Math.round(((d - tol) / Math.max(1, soft)) * 255);
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+        state.processedSourceCanvas = c;
+      };
+
+      const loadImageElement = (srcUrl, name = 'foto') => {
+        const img = new Image(); img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          state.image = img; state.imageName = name.replace(/\.[^.]+$/, '') || 'foto';
+          autoSampleCornerColor();
+          if (state.bgRemove.enabled) rebuildProcessedSource();
+          document.getElementById('dropzone-container').classList.add('hidden');
+          document.getElementById('editor-container').classList.remove('hidden');
+          document.getElementById('btn-to-step-3').disabled = false;
+          document.getElementById('nav-step-3').disabled = false;
+          document.getElementById('nav-step-4').disabled = false;
+          if (state.currentStep !== 2) goToStep(2);
+          setupCropCanvas(); resetCrop();
+          showToast('Foto cargada. Usa las teclas + / - o el cuadro de zoom.');
+        };
+        img.onerror = () => showToast('No se pudo cargar esa imagen. Prueba seleccionando el archivo.');
+        img.src = srcUrl;
+      };
+
+      const handleFile = (file) => {
+        if (!file) return;
+        const isImage = (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|webp|bmp|gif)$/i.test(file.name || '');
+        if (!isImage) { showToast('Selecciona un archivo de imagen válido (JPG, PNG, WebP).'); return; }
+        const reader = new FileReader();
+        reader.onload = (ev) => loadImageElement(ev.target.result, file.name);
+        reader.readAsDataURL(file);
+      };
+
+      const autoDetectFace = async () => {
+        if (!state.image) return;
+        if (!('FaceDetector' in window)) { showToast('Tu navegador no incluye FaceDetector nativo; ajusta manualmente con las guías.'); return; }
+        try {
+          const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+          const faces = await detector.detect(state.image);
+          if (!faces || faces.length === 0) { showToast('No se detectó un rostro claro. Ajusta manualmente.'); return; }
+          const box = faces[0].boundingBox, t = getTargetSize();
+          const zoom = Math.max(0.15, Math.min(5, (t.heightPx * 0.56) / box.height));
+          state.crop.zoom = Number(zoom.toFixed(3));
+          state.crop.x = (state.image.width / 2 - (box.x + box.width / 2)) * zoom;
+          state.crop.y = (state.image.height / 2 - (box.y + box.height / 2)) * zoom - t.heightPx * 0.04;
+          state.crop.rotation = 0;
+          syncCropControls(); renderCropCanvas();
+          showToast('Rostro centrado y ajustado automáticamente.');
+        } catch { showToast('Error al ejecutar la detección facial en este entorno.'); }
+      };
+
+      const setupCropCanvas = () => {
+        const canvas = document.getElementById('crop-canvas'), t = getTargetSize();
+        const scale = Math.min(460 / t.widthPx, 430 / t.heightPx);
+        canvas.width = Math.round(t.widthPx * scale); canvas.height = Math.round(t.heightPx * scale);
+        state.previewScale = scale;
+      };
+
+      const resetCrop = () => {
+        if (!state.image) return;
+        const t = getTargetSize();
+        const coverScale = Math.max(t.widthPx / state.image.width, t.heightPx / state.image.height);
+        state.crop = { zoom: Number((coverScale * 1.02).toFixed(3)), x: 0, y: 0, rotation: 0 };
+        syncCropControls(); renderCropCanvas();
+      };
+
+      const setZoom = (newZoom) => {
+        state.crop.zoom = Math.max(0.15, Math.min(5, Number(newZoom.toFixed(3))));
+        syncCropControls(); renderCropCanvas();
+      };
+
+      const syncCropControls = () => {
+        document.getElementById('ctrl-zoom').value = state.crop.zoom;
+        document.getElementById('zoom-input').value = Math.round(state.crop.zoom * 100);
+        document.getElementById('ctrl-pos-x').value = Math.round(state.crop.x);
+        document.getElementById('val-pos-x').textContent = `${Math.round(state.crop.x)} px`;
+        document.getElementById('ctrl-pos-y').value = Math.round(state.crop.y);
+        document.getElementById('val-pos-y').textContent = `${Math.round(state.crop.y)} px`;
+        document.getElementById('ctrl-rotation').value = state.crop.rotation;
+        document.getElementById('val-rotation').textContent = `${state.crop.rotation}°`;
+      };
+
+      const getActiveSourceImage = () => (state.bgRemove.enabled && state.processedSourceCanvas ? state.processedSourceCanvas : state.image);
+
+      const drawFramedImage = (ctx, targetW, targetH, bgColor) => {
+        ctx.save(); ctx.fillStyle = bgColor; ctx.fillRect(0, 0, targetW, targetH);
+        const src = getActiveSourceImage();
+        if (src && state.image) {
+          const sourceScaleFix = state.image.width / src.width;
+          ctx.translate(targetW / 2 + state.crop.x, targetH / 2 + state.crop.y);
+          ctx.rotate((state.crop.rotation * Math.PI) / 180);
+          ctx.scale(state.crop.zoom * sourceScaleFix, state.crop.zoom * sourceScaleFix);
+          ctx.drawImage(src, -src.width / 2, -src.height / 2);
+        }
+        ctx.restore();
+      };
+
+      const drawGuideOverlay = (ctx, w, h) => {
+        const cx = w / 2, crownY = h * 0.11, eyesY = h * 0.44, chinY = h * 0.78;
+        const ovalCy = (crownY + chinY) / 2, ovalRy = (chinY - crownY) / 2, ovalRx = Math.min(w * 0.31, ovalRy * 0.76);
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.ellipse(cx, ovalCy, ovalRx, ovalRy, 0, 0, Math.PI * 2, true); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.ellipse(cx, ovalCy, ovalRx, ovalRy, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([4, 4]); ctx.lineWidth = 1.25; ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
+        const drawLine = (y, label, color) => {
+          ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(w - 8, y); ctx.stroke();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          const tw = ctx.measureText(label).width;
+          ctx.fillRect(10, y - 16, tw + 10, 14);
+          ctx.fillStyle = '#fff'; ctx.fillText(label, 15, y - 5);
+        };
+        drawLine(crownY, 'Coronilla', '#38bdf8');
+        drawLine(eyesY, 'Línea de ojos', '#4ade80');
+        drawLine(chinY, 'Mentón', '#facc15');
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+        ctx.restore();
+      };
+
+      const renderCropCanvas = () => {
+        const canvas = document.getElementById('crop-canvas'), ctx = canvas.getContext('2d'), t = getTargetSize();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save(); ctx.scale(state.previewScale, state.previewScale);
+        drawFramedImage(ctx, t.widthPx, t.heightPx, state.bgColor);
+        ctx.restore();
+        if (state.showGuide && !state.bgRemove.eyedropperActive) drawGuideOverlay(ctx, canvas.width, canvas.height);
+      };
+
+      let isDragging = false, dragStartX = 0, dragStartY = 0, initialCropX = 0, initialCropY = 0;
+      const cropContainer = document.getElementById('crop-container');
+      cropContainer.addEventListener('pointerdown', (e) => {
+        if (!state.image) return;
+        if (state.bgRemove.eyedropperActive) {
+          const rect = document.getElementById('crop-canvas').getBoundingClientRect();
+          const cx = (e.clientX - rect.left) / state.previewScale, cy = (e.clientY - rect.top) / state.previewScale;
+          const t = getTargetSize(), tmp = document.createElement('canvas'); tmp.width = t.widthPx; tmp.height = t.heightPx;
+          const tctx = tmp.getContext('2d');
+          tctx.fillStyle = state.bgColor; tctx.fillRect(0, 0, t.widthPx, t.heightPx);
+          tctx.translate(t.widthPx / 2 + state.crop.x, t.heightPx / 2 + state.crop.y);
+          tctx.rotate((state.crop.rotation * Math.PI) / 180);
+          tctx.scale(state.crop.zoom, state.crop.zoom);
+          tctx.drawImage(state.image, -state.image.width / 2, -state.image.height / 2);
+          const px = tctx.getImageData(clamp(Math.round(cx), 0, t.widthPx - 1), clamp(Math.round(cy), 0, t.heightPx - 1), 1, 1).data;
+          state.bgRemove.targetRgb = { r: px[0], g: px[1], b: px[2] };
+          state.bgRemove.eyedropperActive = false;
+          document.getElementById('btn-eyedropper').classList.remove('active-tool');
+          cropContainer.classList.remove('eyedropper');
+          rebuildProcessedSource(); renderCropCanvas();
+          showToast('Color de fondo capturado.');
+          return;
+        }
+        isDragging = true; dragStartX = e.clientX; dragStartY = e.clientY;
+        initialCropX = state.crop.x; initialCropY = state.crop.y;
+        cropContainer.setPointerCapture(e.pointerId);
+      });
+      cropContainer.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        state.crop.x = initialCropX + (e.clientX - dragStartX) / state.previewScale;
+        state.crop.y = initialCropY + (e.clientY - dragStartY) / state.previewScale;
+        syncCropControls(); renderCropCanvas();
+      });
+      cropContainer.addEventListener('pointerup', () => { isDragging = false; });
+      cropContainer.addEventListener('wheel', (e) => {
+        if (!state.image) return; e.preventDefault();
+        setZoom(state.crop.zoom * (e.deltaY < 0 ? 1.06 : 0.94));
+      }, { passive: false });
+
+      window.addEventListener('keydown', (e) => {
+        if (state.currentStep !== 2 || !state.image) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); setZoom(state.crop.zoom + 0.05); }
+        else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') { e.preventDefault(); setZoom(state.crop.zoom - 0.05); }
+        else if (e.key === '0') { e.preventDefault(); resetCrop(); }
+      });
+
+      const applyConvolution = (imgData, amount, mode) => {
+        const w = imgData.width, h = imgData.height, src = imgData.data, out = new Uint8ClampedArray(src);
+        const k = mode === 'sharpen' ? [0, -amount, 0, -amount, 1 + 4 * amount, -amount, 0, -amount, 0] : [amount / 8, amount / 8, amount / 8, amount / 8, 1 - amount, amount / 8, amount / 8, amount / 8, amount / 8];
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = (y * w + x) * 4;
+            for (let c = 0; c < 3; c++) {
+              out[idx + c] = clamp(
+                src[((y - 1) * w + (x - 1)) * 4 + c] * k[0] + src[((y - 1) * w + x) * 4 + c] * k[1] + src[((y - 1) * w + (x + 1)) * 4 + c] * k[2] +
+                src[(y * w + (x - 1)) * 4 + c] * k[3] + src[(y * w + x) * 4 + c] * k[4] + src[(y * w + (x + 1)) * 4 + c] * k[5] +
+                src[((y + 1) * w + (x - 1)) * 4 + c] * k[6] + src[((y + 1) * w + x) * 4 + c] * k[7] + src[((y + 1) * w + (x + 1)) * 4 + c] * k[8]
+              );
+            }
+          }
+        }
+        imgData.data.set(out);
+      };
+
+      const renderProcessedCanvas = (targetCanvas, variantParams, fineParams = null, bgOverride = null) => {
+        const t = getTargetSize(), w = targetCanvas.width, h = targetCanvas.height, ctx = targetCanvas.getContext('2d');
+        const temp = document.createElement('canvas'); temp.width = t.widthPx; temp.height = t.heightPx;
+        drawFramedImage(temp.getContext('2d'), t.widthPx, t.heightPx, bgOverride || state.bgColor);
+        ctx.clearRect(0, 0, w, h); ctx.drawImage(temp, 0, 0, w, h);
+        const imgData = ctx.getImageData(0, 0, w, h), data = imgData.data;
+        const brightness = (variantParams.brightness + (fineParams ? fineParams.brightness : 0)) * 2.1;
+        const contrastVal = variantParams.contrast + (fineParams ? fineParams.contrast : 0);
+        const contrastFactor = (259 * (contrastVal + 255)) / (255 * (259 - contrastVal));
+        const satFactor = 1 + (variantParams.saturation + (fineParams ? fineParams.saturation : 0)) / 100;
+        const warmth = (variantParams.warmth + (fineParams ? fineParams.warmth : 0)) * 1.1;
+        const forceBw = variantParams.bw || state.colorMode === 'bw';
+        for (let i = 0; i < data.length; i += 4) {
+          let r = contrastFactor * (data[i] + brightness - 128) + 128 + warmth;
+          let g = contrastFactor * (data[i + 1] + brightness - 128) + 128;
+          let b = contrastFactor * (data[i + 2] + brightness - 128) + 128 - warmth * 0.85;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (forceBw) { r = g = b = lum; } else { r = lum + (r - lum) * satFactor; g = lum + (g - lum) * satFactor; b = lum + (b - lum) * satFactor; }
+          data[i] = clamp(r); data[i + 1] = clamp(g); data[i + 2] = clamp(b);
+        }
+        if (variantParams.soften > 0) applyConvolution(imgData, variantParams.soften, 'soften');
+        if (variantParams.sharpen > 0) applyConvolution(imgData, variantParams.sharpen, 'sharpen');
+        ctx.putImageData(imgData, 0, 0);
+        if (variantParams.vignette > 0) {
+          const grad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.72);
+          grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, `rgba(15,23,42,${variantParams.vignette})`);
+          ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+        }
+      };
+
+      const renderVariants = () => {
+        const grid = document.getElementById('variants-grid'); grid.innerHTML = '';
+        const t = getTargetSize(), thumbW = 200, thumbH = Math.round(thumbW * (t.heightPx / t.widthPx));
+        VARIANTS.forEach((v) => {
+          const card = document.createElement('div');
+          card.className = `variant-card${state.selectedVariantId === v.id ? ' selected' : ''}`;
+          const thumbCanvas = document.createElement('canvas');
+          thumbCanvas.width = thumbW; thumbCanvas.height = thumbH; thumbCanvas.className = 'variant-thumb';
+          renderProcessedCanvas(thumbCanvas, v.params, null, state.bgColor);
+          card.appendChild(thumbCanvas);
+          const title = document.createElement('div'); title.className = 'variant-title'; title.textContent = v.name; card.appendChild(title);
+          const desc = document.createElement('div'); desc.className = 'variant-desc'; desc.textContent = v.desc; card.appendChild(desc);
+          card.addEventListener('click', () => {
+            state.selectedVariantId = v.id;
+            document.querySelectorAll('.variant-card').forEach((c) => c.classList.remove('selected'));
+            card.classList.add('selected');
+            document.getElementById('selected-variant-label').textContent = v.name;
+            showToast(`Variante "${v.name}" seleccionada.`);
+          });
+          grid.appendChild(card);
+        });
+      };
+
+      const resetFineControls = () => {
+        state.fine.brightness = 0; state.fine.contrast = 0; state.fine.saturation = 0; state.fine.warmth = 0;
+        ['brightness', 'contrast', 'saturation', 'warmth'].forEach((k) => {
+          document.getElementById(`fine-${k}`).value = 0; document.getElementById(`val-${k}`).textContent = '0';
+        });
+      };
+
+      const renderFinalPreview = () => {
+        const t = getTargetSize(), canvas = document.getElementById('final-canvas');
+        canvas.width = t.widthPx; canvas.height = t.heightPx;
+        const variant = VARIANTS.find((v) => v.id === state.selectedVariantId) || VARIANTS[0];
+        document.getElementById('selected-variant-label').textContent = variant.name;
+        renderProcessedCanvas(canvas, variant.params, state.fine, state.fine.bgColor);
+        document.getElementById('final-specs').innerHTML = `
+          <span class="spec-pill">${t.name}${t.oval ? ' (Ovalada)' : ''}</span>
+          <span class="spec-pill">${t.widthMm} × ${t.heightMm} mm</span>
+          <span class="spec-pill">${t.widthPx} × ${t.heightPx} px</span>
+          <span class="spec-pill">${state.dpi} DPI</span>
+          <span class="spec-pill">JPG ${state.fine.quality}%</span>
+        `;
+        drawSheetOntoCanvas(document.getElementById('sheet-preview-canvas'), true);
+      };
+
+      const downloadFinalJpg = () => {
+        const t = getTargetSize();
+        const safeName = t.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_');
+        const blob = setJpegDpi(document.getElementById('final-canvas').toDataURL('image/jpeg', state.fine.quality / 100), state.dpi);
+        triggerDownload(blob, `${state.imageName}_${safeName}_${state.dpi}dpi.jpg`);
+      };
+
+      const downloadSheet = () => {
+        const t = getTargetSize(), layout = getSheetLayout();
+        const exportCanvas = document.createElement('canvas');
+        const placed = drawSheetOntoCanvas(exportCanvas, false);
+        const safeName = t.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_');
+        const blob = setJpegDpi(exportCanvas.toDataURL('image/jpeg', state.fine.quality / 100), state.dpi);
+        triggerDownload(blob, `plantilla_${layout.paper.id}_${state.sheet.orientation}_${placed}x_${safeName}_${state.dpi}dpi.jpg`);
+      };
+
+      const downloadSheetPdf = () => {
+        const t = getTargetSize(), layout = getSheetLayout();
+        const exportCanvas = document.createElement('canvas');
+        const placed = drawSheetOntoCanvas(exportCanvas, false);
+        const base64 = exportCanvas.toDataURL('image/jpeg', state.fine.quality / 100).split(',')[1];
+        const raw = atob(base64), jpegBytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) jpegBytes[i] = raw.charCodeAt(i);
+        const pdfBlob = createSingleImagePdfBlob(jpegBytes, exportCanvas.width, exportCanvas.height, layout.paper.widthMm, layout.paper.heightMm);
+        const safeName = t.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_');
+        triggerDownload(pdfBlob, `plantilla_${layout.paper.id}_${state.sheet.orientation}_${placed}x_${safeName}_escala_real.pdf`);
+      };
+
+      const printSheetDirectly = () => {
+        const layout = getSheetLayout();
+        const exportCanvas = document.createElement('canvas');
+        drawSheetOntoCanvas(exportCanvas, false);
+        const imgDataUrl = exportCanvas.toDataURL('image/png');
+        const existing = document.getElementById('print-sheet-iframe'); if (existing) existing.remove();
+        const iframe = document.createElement('iframe');
+        iframe.id = 'print-sheet-iframe';
+        iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+        document.body.appendChild(iframe);
+        const doc = iframe.contentWindow.document;
+        doc.open();
+        doc.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8" /><title>Imprimir plantilla ${layout.paper.name}</title><style>@page{size:${layout.paper.widthMm}mm ${layout.paper.heightMm}mm;margin:0;}html,body{margin:0;padding:0;width:${layout.paper.widthMm}mm;height:${layout.paper.heightMm}mm;background:#fff;overflow:hidden;}img{display:block;width:${layout.paper.widthMm}mm;height:${layout.paper.heightMm}mm;object-fit:contain;}</style></head><body><img id="print-img" src="${imgDataUrl}" alt="Plantilla" /></body></html>`);
+        doc.close();
+        const imgEl = doc.getElementById('print-img');
+        const doPrint = () => {
+          setTimeout(() => {
+            iframe.contentWindow.focus();
+            iframe.contentWindow.print();
+            showToast('Abriendo diálogo de impresión (usa escala 100%).');
+            setTimeout(() => iframe.remove(), 30000);
+          }, 120);
+        };
+        if (imgEl.complete) doPrint(); else imgEl.onload = doPrint;
+      };
+
+      // --- MODALES ---
+      const openModal = (id) => document.getElementById(id).classList.add('open');
+      const closeModal = (id) => document.getElementById(id).classList.remove('open');
+
+      document.getElementById('btn-open-settings').addEventListener('click', () => { renderThemeGrid(); openModal('modal-settings'); });
+      document.getElementById('btn-open-about').addEventListener('click', () => openModal('modal-about'));
+      document.getElementById('btn-open-coffee').addEventListener('click', () => openModal('modal-coffee'));
+      document.getElementById('btn-about-coffee').addEventListener('click', () => { closeModal('modal-about'); openModal('modal-coffee'); });
+      document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+      document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); }));
+
+      document.getElementById('btn-export-json').addEventListener('click', exportSettingsJson);
+      document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('import-json-input').click());
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) { importSettingsJson(e.target.files[0]); e.target.value = ''; }
+      });
+
+      const updatePaypalLink = (val) => {
+        const cleanVal = parseFloat(val);
+        const linkEl = document.getElementById('btn-paypal-link');
+        if (!isNaN(cleanVal) && cleanVal > 0) {
+          linkEl.href = `https://www.paypal.com/paypalme/jsmariano23/${cleanVal}`;
+          linkEl.textContent = `💳 Donar $${cleanVal} MXN con PayPal`;
+        } else {
+          linkEl.href = 'https://www.paypal.com/paypalme/jsmariano23/';
+          linkEl.textContent = '💳 Donar monto libre con PayPal';
+        }
+      };
+
+      document.querySelectorAll('.amount-btn').forEach((btn) => btn.addEventListener('click', () => {
+        document.querySelectorAll('.amount-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('donation-custom-amount').value = btn.dataset.amount;
+        updatePaypalLink(btn.dataset.amount);
+      }));
+      document.getElementById('donation-custom-amount').addEventListener('input', (e) => {
+        document.querySelectorAll('.amount-btn').forEach((b) => b.classList.toggle('active', b.dataset.amount === e.target.value));
+        updatePaypalLink(e.target.value);
+      });
+
+      const copyText = (text, label) => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(`${label} copiado al portapapeles.`)).catch(() => showToast(`No se pudo copiar ${label}.`));
+        } else {
+          const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+          showToast(`${label} copiado al portapapeles.`);
+        }
+      };
+      document.getElementById('btn-copy-clabe').addEventListener('click', () => copyText('014427605552147605', 'CLABE'));
+      document.getElementById('btn-copy-concept').addEventListener('click', () => copyText('Donación por Photo Studio ID', 'Concepto'));
+
+      // --- EVENTOS GENERALES ---
+      document.querySelectorAll('.step-btn').forEach((btn) => btn.addEventListener('click', () => goToStep(Number(btn.dataset.step))));
+      document.getElementById('btn-header-new').addEventListener('click', startNewPhoto);
+      document.getElementById('btn-start-over').addEventListener('click', startNewPhoto);
+      document.getElementById('btn-to-step-2').addEventListener('click', () => goToStep(2));
+      document.getElementById('btn-back-to-1').addEventListener('click', () => goToStep(1));
+      document.getElementById('btn-to-step-3').addEventListener('click', () => goToStep(3));
+      document.getElementById('btn-back-to-2').addEventListener('click', () => goToStep(2));
+      document.getElementById('btn-to-step-4').addEventListener('click', () => goToStep(4));
+      document.getElementById('btn-back-to-3').addEventListener('click', () => goToStep(3));
+      document.getElementById('btn-save-custom').addEventListener('click', saveCustomFormat);
+      document.getElementById('btn-auto-face').addEventListener('click', autoDetectFace);
+
+      document.getElementById('config-dpi').addEventListener('change', (e) => {
+        state.dpi = parseInt(e.target.value, 10) || 300;
+        renderFormats(); updateStep1Summary(); syncSheetQuantityUI(true);
+      });
+      document.getElementById('config-color-mode').addEventListener('change', (e) => { state.colorMode = e.target.value; updateStep1Summary(); });
+      document.getElementById('config-show-guide').addEventListener('change', (e) => { state.showGuide = e.target.checked; document.getElementById('ctrl-guide-step2').checked = state.showGuide; });
+      document.getElementById('ctrl-guide-step2').addEventListener('change', (e) => { state.showGuide = e.target.checked; document.getElementById('config-show-guide').checked = state.showGuide; if (state.image) renderCropCanvas(); });
+
+      document.querySelectorAll('.bg-swatch').forEach((btn) => btn.addEventListener('click', () => {
+        syncBgSwatches(btn.dataset.color);
+        if (state.currentStep === 4) renderFinalPreview(); else if (state.image) renderCropCanvas();
+      }));
+      ['config-bg-color', 'step2-bg-color', 'fine-bg-color'].forEach((id) => document.getElementById(id).addEventListener('input', (e) => {
+        syncBgSwatches(e.target.value);
+        if (state.currentStep === 4) renderFinalPreview(); else if (state.image) renderCropCanvas();
+      }));
+
+      const fileInput = document.getElementById('file-input');
+      document.getElementById('btn-select-file').addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+      document.getElementById('dropzone').addEventListener('click', () => fileInput.click());
+      document.getElementById('btn-change-photo').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => { if (e.target.files && e.target.files[0]) { handleFile(e.target.files[0]); e.target.value = ''; } });
+
+      const handleDropData = (dataTransfer) => {
+        if (!dataTransfer) return false;
+        if (dataTransfer.files && dataTransfer.files.length > 0) { handleFile(dataTransfer.files[0]); return true; }
+        if (dataTransfer.items && dataTransfer.items.length > 0) {
+          for (const item of dataTransfer.items) { if (item.kind === 'file') { const f = item.getAsFile(); if (f) { handleFile(f); return true; } } }
+        }
+        const uri = dataTransfer.getData('text/uri-list') || dataTransfer.getData('text/plain');
+        if (uri && (uri.startsWith('http') || uri.startsWith('data:image/'))) { loadImageElement(uri.trim().split('\n')[0], 'foto_web'); return true; }
+        return false;
+      };
+
+      let globalDragCounter = 0;
+      document.addEventListener('dragenter', (e) => {
+        e.preventDefault(); globalDragCounter++;
+        document.body.classList.add('dragging-file');
+        document.getElementById('dropzone').classList.add('dragover');
+        document.getElementById('crop-stage-wrapper').classList.add('dragover');
+      }, true);
+      document.addEventListener('dragover', (e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; }, true);
+      document.addEventListener('dragleave', (e) => {
+        e.preventDefault(); globalDragCounter--;
+        if (globalDragCounter <= 0) {
+          globalDragCounter = 0;
+          document.body.classList.remove('dragging-file');
+          document.getElementById('dropzone').classList.remove('dragover');
+          document.getElementById('crop-stage-wrapper').classList.remove('dragover');
+        }
+      }, true);
+      document.addEventListener('drop', (e) => {
+        e.preventDefault(); e.stopPropagation(); globalDragCounter = 0;
+        document.body.classList.remove('dragging-file');
+        document.getElementById('dropzone').classList.remove('dragover');
+        document.getElementById('crop-stage-wrapper').classList.remove('dragover');
+        if (!handleDropData(e.dataTransfer)) showToast('No se detectó un archivo de imagen. Usa el botón "Seleccionar archivo".');
+      }, true);
+
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items; if (!items) return;
+        for (const item of items) { if (item.type.startsWith('image/')) { const file = item.getAsFile(); if (file) { handleFile(file); return; } } }
+      });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => setZoom(state.crop.zoom + 0.05));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(state.crop.zoom - 0.05));
+      document.getElementById('zoom-input').addEventListener('input', (e) => { const val = parseFloat(e.target.value); if (!isNaN(val)) setZoom(val / 100); });
+      document.getElementById('ctrl-zoom').addEventListener('input', (e) => setZoom(parseFloat(e.target.value)));
+
+      const bindCropSlider = (id, key, valId, fmt) => document.getElementById(id).addEventListener('input', (e) => {
+        state.crop[key] = parseFloat(e.target.value);
+        document.getElementById(valId).textContent = fmt(state.crop[key]);
+        renderCropCanvas();
+      });
+      bindCropSlider('ctrl-pos-x', 'x', 'val-pos-x', (v) => `${Math.round(v)} px`);
+      bindCropSlider('ctrl-pos-y', 'y', 'val-pos-y', (v) => `${Math.round(v)} px`);
+      bindCropSlider('ctrl-rotation', 'rotation', 'val-rotation', (v) => `${v}°`);
+
+      document.getElementById('btn-rotate-left').addEventListener('click', () => { state.crop.rotation = ((state.crop.rotation - 90 + 180) % 360) - 180; syncCropControls(); renderCropCanvas(); });
+      document.getElementById('btn-rotate-right').addEventListener('click', () => { state.crop.rotation = ((state.crop.rotation + 90 + 180) % 360) - 180; syncCropControls(); renderCropCanvas(); });
+      document.getElementById('btn-reset-crop').addEventListener('click', resetCrop);
+
+      document.getElementById('bg-remove-enabled').addEventListener('change', (e) => {
+        state.bgRemove.enabled = e.target.checked;
+        document.getElementById('bg-remove-controls').classList.toggle('hidden', !e.target.checked);
+        if (e.target.checked) rebuildProcessedSource();
+        else { state.bgRemove.eyedropperActive = false; document.getElementById('btn-eyedropper').classList.remove('active-tool'); cropContainer.classList.remove('eyedropper'); }
+        renderCropCanvas();
+      });
+      document.getElementById('btn-eyedropper').addEventListener('click', () => {
+        state.bgRemove.eyedropperActive = !state.bgRemove.eyedropperActive;
+        document.getElementById('btn-eyedropper').classList.toggle('active-tool', state.bgRemove.eyedropperActive);
+        cropContainer.classList.toggle('eyedropper', state.bgRemove.eyedropperActive);
+        if (state.bgRemove.eyedropperActive) showToast('Haz clic sobre el fondo de la foto para eliminarlo.');
+        renderCropCanvas();
+      });
+      document.getElementById('btn-auto-sample').addEventListener('click', () => { autoSampleCornerColor(); rebuildProcessedSource(); renderCropCanvas(); showToast('Fondo detectado automáticamente.'); });
+      document.getElementById('ctrl-bg-tolerance').addEventListener('input', (e) => { state.bgRemove.tolerance = parseInt(e.target.value, 10); document.getElementById('val-bg-tolerance').textContent = state.bgRemove.tolerance; rebuildProcessedSource(); renderCropCanvas(); });
+      document.getElementById('ctrl-bg-softness').addEventListener('input', (e) => { state.bgRemove.softness = parseInt(e.target.value, 10); document.getElementById('val-bg-softness').textContent = state.bgRemove.softness; rebuildProcessedSource(); renderCropCanvas(); });
+      document.getElementById('bg-flood-mode').addEventListener('change', (e) => { state.bgRemove.floodOnly = e.target.checked; rebuildProcessedSource(); renderCropCanvas(); });
+
+      const bindFineSlider = (id, key, valId) => document.getElementById(id).addEventListener('input', (e) => {
+        state.fine[key] = parseInt(e.target.value, 10);
+        document.getElementById(valId).textContent = state.fine[key];
+        renderFinalPreview();
+      });
+      bindFineSlider('fine-brightness', 'brightness', 'val-brightness');
+      bindFineSlider('fine-contrast', 'contrast', 'val-contrast');
+      bindFineSlider('fine-saturation', 'saturation', 'val-saturation');
+      bindFineSlider('fine-warmth', 'warmth', 'val-warmth');
+      document.getElementById('jpg-quality').addEventListener('input', (e) => { state.fine.quality = parseInt(e.target.value, 10); document.getElementById('val-quality').textContent = `${state.fine.quality}%`; renderFinalPreview(); });
+      document.getElementById('btn-reset-fine').addEventListener('click', () => { resetFineControls(); renderFinalPreview(); });
+
+      document.getElementById('sheet-paper-size').addEventListener('change', (e) => {
+        state.sheet.paperId = e.target.value; updateStep1Summary(); syncSheetQuantityUI(true);
+        if (state.image && state.currentStep === 4) drawSheetOntoCanvas(document.getElementById('sheet-preview-canvas'), true);
+      });
+      document.getElementById('btn-orient-portrait').addEventListener('click', () => {
+        if (state.sheet.orientation === 'portrait') return;
+        state.sheet.orientation = 'portrait'; updateStep1Summary(); syncSheetQuantityUI(true);
+        if (state.image && state.currentStep === 4) drawSheetOntoCanvas(document.getElementById('sheet-preview-canvas'), true);
+      });
+      document.getElementById('btn-orient-landscape').addEventListener('click', () => {
+        if (state.sheet.orientation === 'landscape') return;
+        state.sheet.orientation = 'landscape'; updateStep1Summary(); syncSheetQuantityUI(true);
+        if (state.image && state.currentStep === 4) drawSheetOntoCanvas(document.getElementById('sheet-preview-canvas'), true);
+      });
+      document.getElementById('sheet-qty-range').addEventListener('input', (e) => {
+        state.sheet.count = parseInt(e.target.value, 10); syncSheetQuantityUI();
+        if (state.image && state.currentStep === 4) drawSheetOntoCanvas(document.getElementById('sheet-preview-canvas'), true);
+      });
+      document.getElementById('sheet-qty-input').addEventListener('change', (e) => {
+        const val = parseInt(e.target.value, 10); state.sheet.count = isNaN(val) ? state.sheet.maxCount : val; syncSheetQuantityUI();
+        if (state.image && state.currentStep === 4) drawSheetOntoCanvas(document.getElementById('sheet-preview-canvas'), true);
+      });
+      document.getElementById('sheet-cut-lines').addEventListener('change', () => {
+        if (state.image && state.currentStep === 4) drawSheetOntoCanvas(document.getElementById('sheet-preview-canvas'), true);
+      });
+
+      document.getElementById('btn-download').addEventListener('click', downloadFinalJpg);
+      document.getElementById('btn-print-sheet').addEventListener('click', printSheetDirectly);
+      document.getElementById('btn-download-pdf').addEventListener('click', downloadSheetPdf);
+      document.getElementById('btn-download-sheet').addEventListener('click', downloadSheet);
+
+      // Inicializar
+      applyTheme(state.themeId, false);
+      renderFormats();
+      updateStep1Summary();
+      syncSheetQuantityUI(true);
+    })();
+  </script>
+</body>
+</html>
